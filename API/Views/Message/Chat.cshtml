@@ -1,0 +1,152 @@
+@model IEnumerable<Message>
+@{
+    ViewData["Title"] = $"Chat with {ViewBag.OtherUser.FirstName}";
+    var otherUser = ViewBag.OtherUser as ApplicationUser;
+    var currentUserId = ViewBag.CurrentUserId as string;
+}
+
+<div class="container-fluid">
+    <div class="row justify-content-center">
+        <div class="col-md-8 col-lg-6">
+            <div class="card border-0 shadow-sm" style="height: 80vh;">
+                <!-- Chat Header -->
+                <div class="card-header bg-primary text-white">
+                    <div class="d-flex align-items-center">
+                        <a href="@Url.Action("Index")" class="text-white me-3">
+                            <i class="fas fa-arrow-left"></i>
+                        </a>
+                        @if (otherUser?.Photos != null && otherUser.Photos.Any())
+                        {
+                            <img src="@otherUser.Photos.FirstOrDefault()?.Url" class="rounded-circle me-3" style="width: 40px; height: 40px; object-fit: cover;" alt="@otherUser.FirstName">
+                        }
+                        else
+                        {
+                            <div class="bg-light rounded-circle me-3 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+                                <i class="fas fa-user text-muted"></i>
+                            </div>
+                        }
+                        <div>
+                            <h6 class="mb-0">@otherUser?.FirstName @otherUser?.LastName</h6>
+                            <small class="opacity-75">Active @otherUser?.LastActive.ToString("MMM dd")</small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chat Messages -->
+                <div class="card-body p-0 d-flex flex-column" style="height: calc(80vh - 140px);">
+                    <div id="messageContainer" class="flex-grow-1 overflow-auto p-3">
+                        @if (Model != null && Model.Any())
+                        {
+                            @foreach (var message in Model)
+                            {
+                                <div class="mb-3 @(message.SenderId == currentUserId ? "text-end" : "")">
+                                    <div class="d-inline-block @(message.SenderId == currentUserId ? "bg-primary text-white" : "bg-light") p-3 rounded-3" style="max-width: 70%;">
+                                        <p class="mb-1">@message.Content</p>
+                                        <small class="@(message.SenderId == currentUserId ? "text-white-50" : "text-muted")">
+                                            @message.Timestamp.ToString("HH:mm")
+                                        </small>
+                                    </div>
+                                </div>
+                            }
+                        }
+                        else
+                        {
+                            <div class="text-center text-muted mt-5">
+                                <i class="fas fa-heart fa-2x mb-3"></i>
+                                <p>You matched with @otherUser?.FirstName!</p>
+                                <p>Say hello to start the conversation.</p>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <!-- Chat Input -->
+                <div class="card-footer bg-white border-top">
+                    <form id="messageForm" class="d-flex">
+                        <input type="hidden" id="receiverId" value="@otherUser?.Id" />
+                        <input type="text" id="messageInput" class="form-control me-2" placeholder="Type a message..." autocomplete="off" />
+                        <button type="submit" class="btn btn-primary">
+                            <i class="fas fa-paper-plane"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const connection = new signalR.HubConnectionBuilder()
+            .withUrl("/chatHub")
+            .build();
+
+        const receiverId = document.getElementById('receiverId').value;
+        const messageContainer = document.getElementById('messageContainer');
+        const messageInput = document.getElementById('messageInput');
+        const messageForm = document.getElementById('messageForm');
+
+        connection.start().then(function () {
+            // Join the conversation
+            connection.invoke("JoinConversation", receiverId);
+        }).catch(function (err) {
+            console.error(err.toString());
+        });
+
+        // Receive messages
+        connection.on("ReceiveMessage", function (senderId, message, timestamp) {
+            addMessage(message, timestamp, false);
+            scrollToBottom();
+        });
+
+        // Message sent confirmation
+        connection.on("MessageSent", function (receiverId, message, timestamp) {
+            addMessage(message, timestamp, true);
+            scrollToBottom();
+        });
+
+        // Handle form submission
+        messageForm.addEventListener('submit', function (e) {
+            e.preventDefault();
+            const message = messageInput.value.trim();
+            
+            if (message) {
+                connection.invoke("SendMessage", receiverId, message)
+                    .catch(function (err) {
+                        console.error(err.toString());
+                    });
+                
+                messageInput.value = '';
+            }
+        });
+
+        function addMessage(content, timestamp, isSent) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `mb-3 ${isSent ? 'text-end' : ''}`;
+            
+            const time = new Date(timestamp).toLocaleTimeString('en-US', { 
+                hour: '2-digit', 
+                minute: '2-digit' 
+            });
+            
+            messageDiv.innerHTML = `
+                <div class="d-inline-block ${isSent ? 'bg-primary text-white' : 'bg-light'} p-3 rounded-3" style="max-width: 70%;">
+                    <p class="mb-1">${content}</p>
+                    <small class="${isSent ? 'text-white-50' : 'text-muted'}">${time}</small>
+                </div>
+            `;
+            
+            messageContainer.appendChild(messageDiv);
+        }
+
+        function scrollToBottom() {
+            messageContainer.scrollTop = messageContainer.scrollHeight;
+        }
+
+        // Auto-focus on message input
+        messageInput.focus();
+        
+        // Scroll to bottom on page load
+        scrollToBottom();
+    </script>
+}

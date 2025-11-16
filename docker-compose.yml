@@ -1,0 +1,53 @@
+version: '3.8'
+
+services:
+  dating-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "5000:80"
+      - "5001:443"
+    environment:
+      - ASPNETCORE_ENVIRONMENT=Development
+      - ASPNETCORE_URLS=https://+:443;http://+:80
+      - ASPNETCORE_Kestrel__Certificates__Default__Password=password
+      - ASPNETCORE_Kestrel__Certificates__Default__Path=/https/aspnetapp.pfx
+      - ConnectionStrings__DefaultConnection=Server=sqlserver;Database=DatingAppDb;User Id=sa;Password=YourStrong@Passw0rd;TrustServerCertificate=true
+    volumes:
+      - ~/.aspnet/https:/https:ro
+      - ./uploads:/app/uploads
+    depends_on:
+      - sqlserver
+    networks:
+      - dating-network
+
+  sqlserver:
+    image: mcr.microsoft.com/mssql/server:2019-latest
+    environment:
+      - ACCEPT_EULA=Y
+      - SA_PASSWORD=YourStrong@Passw0rd
+      - MSSQL_PID=Express
+    ports:
+      - "1433:1433"
+    volumes:
+      - sqlserver_data:/var/opt/mssql
+    networks:
+      - dating-network
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - dating-network
+
+networks:
+  dating-network:
+    driver: bridge
+
+volumes:
+  sqlserver_data:
+  redis_data:

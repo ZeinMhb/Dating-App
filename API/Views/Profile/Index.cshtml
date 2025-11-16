@@ -1,0 +1,95 @@
+@model ApplicationUser
+@{
+    ViewData["Title"] = "My Profile";
+}
+
+<div class="row">
+    <div class="col-md-4">
+        <div class="card border-0 shadow-sm">
+            <div class="card-body text-center">
+                @if (Model?.Photos != null && Model.Photos.Any())
+                {
+                    <img src="@Model.Photos.FirstOrDefault()?.Url" class="rounded-circle mb-3" style="width: 150px; height: 150px; object-fit: cover;" alt="Profile Picture">
+                }
+                else
+                {
+                    <div class="bg-light rounded-circle mb-3 d-flex align-items-center justify-content-center" style="width: 150px; height: 150px; margin: 0 auto;">
+                        <i class="fas fa-user fa-4x text-muted"></i>
+                    </div>
+                }
+                <h4 class="mb-1">@Model?.FirstName @Model?.LastName</h4>
+                <p class="text-muted">@Model?.Age years old</p>
+                @if (!string.IsNullOrEmpty(Model?.Location))
+                {
+                    <p class="text-muted">
+                        <i class="fas fa-map-marker-alt"></i> @Model.Location
+                    </p>
+                }
+                <a asp-action="Edit" class="btn btn-primary">
+                    <i class="fas fa-edit"></i> Edit Profile
+                </a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-8">
+        <div class="card border-0 shadow-sm">
+            <div class="card-header bg-white">
+                <h5 class="mb-0">
+                    <i class="fas fa-user-circle text-primary"></i> Profile Details
+                </h5>
+            </div>
+            <div class="card-body">
+                <div class="row mb-3">
+                    <div class="col-sm-3"><strong>Gender:</strong></div>
+                    <div class="col-sm-9">@(Model?.Gender ?? "Not specified")</div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-sm-3"><strong>Interested in:</strong></div>
+                    <div class="col-sm-9">@(Model?.InterestedIn ?? "Not specified")</div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-sm-3"><strong>Email:</strong></div>
+                    <div class="col-sm-9">@Model?.Email</div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-sm-3"><strong>Bio:</strong></div>
+                    <div class="col-sm-9">
+                        @if (!string.IsNullOrEmpty(Model?.Bio))
+                        {
+                            <p>@Model.Bio</p>
+                        }
+                        else
+                        {
+                            <p class="text-muted">No bio added yet. <a asp-action="Edit">Add one now</a>!</p>
+                        }
+                    </div>
+                </div>
+                <div class="row mb-3">
+                    <div class="col-sm-3"><strong>Member since:</strong></div>
+                    <div class="col-sm-9">@Model?.CreatedAt.ToString("MMMM yyyy")</div>
+                </div>
+            </div>
+        </div>
+
+        @if (Model?.Photos != null && Model.Photos.Count > 1)
+        {
+            <div class="card border-0 shadow-sm mt-4">
+                <div class="card-header bg-white">
+                    <h5 class="mb-0">
+                        <i class="fas fa-images text-primary"></i> My Photos
+                    </h5>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        @foreach (var photo in Model.Photos.Skip(1))
+                        {
+                            <div class="col-md-4 mb-3">
+                                <img src="@photo.Url" class="img-fluid rounded" style="height: 200px; object-fit: cover; width: 100%;" alt="Photo">
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>

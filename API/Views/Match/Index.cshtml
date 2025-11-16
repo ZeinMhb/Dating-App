@@ -1,0 +1,76 @@
+@model IEnumerable<ApplicationUser>
+@{
+    ViewData["Title"] = "My Matches";
+}
+
+<div class="container">
+    <h2 class="text-center mb-4">
+        <i class="fas fa-heart text-danger"></i> Your Matches
+    </h2>
+
+    @if (Model != null && Model.Any())
+    {
+        <div class="row">
+            @foreach (var match in Model)
+            {
+                <div class="col-lg-4 col-md-6 mb-4">
+                    <div class="card border-0 shadow-sm h-100">
+                        <div class="card-img-top position-relative" style="height: 250px; overflow: hidden;">
+                            @if (match.Photos != null && match.Photos.Any())
+                            {
+                                <img src="@match.Photos.FirstOrDefault()?.Url" class="w-100 h-100 object-cover" alt="@match.FirstName">
+                            }
+                            else
+                            {
+                                <div class="bg-gradient d-flex align-items-center justify-content-center h-100" style="background: linear-gradient(45deg, #ff6b6b, #ff8e8e);">
+                                    <i class="fas fa-user fa-3x text-white opacity-50"></i>
+                                </div>
+                            }
+                            <div class="position-absolute top-0 end-0 p-2">
+                                <span class="badge bg-success">
+                                    <i class="fas fa-heart"></i> Match
+                                </span>
+                            </div>
+                        </div>
+                        <div class="card-body">
+                            <h5 class="card-title mb-2">@match.FirstName, @match.Age</h5>
+                            @if (!string.IsNullOrEmpty(match.Location))
+                            {
+                                <p class="text-muted mb-2">
+                                    <i class="fas fa-map-marker-alt"></i> @match.Location
+                                </p>
+                            }
+                            @if (!string.IsNullOrEmpty(match.Bio))
+                            {
+                                <p class="card-text small">
+                                    @(match.Bio.Length > 80 ? match.Bio.Substring(0, 80) + "..." : match.Bio)
+                                </p>
+                            }
+                        </div>
+                        <div class="card-footer bg-white border-0">
+                            <div class="d-flex justify-content-between">
+                                <a asp-controller="Profile" asp-action="View" asp-route-id="@match.Id" class="btn btn-outline-primary btn-sm">
+                                    <i class="fas fa-eye"></i> View Profile
+                                </a>
+                                <a asp-controller="Message" asp-action="Chat" asp-route-userId="@match.Id" class="btn btn-primary btn-sm">
+                                    <i class="fas fa-comments"></i> Message
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+    else
+    {
+        <div class="text-center mt-5">
+            <i class="fas fa-heart-broken fa-4x text-muted mb-3"></i>
+            <h4>No matches yet</h4>
+            <p class="text-muted mb-4">Start swiping to find your perfect match!</p>
+            <a asp-controller="Home" asp-action="Discover" class="btn btn-primary">
+                <i class="fas fa-search"></i> Start Discovering
+            </a>
+        </div>
+    }
+</div>

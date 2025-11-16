@@ -1,0 +1,79 @@
+@{
+    ViewData["Title"] = "Messages";
+    var conversations = ViewBag.Conversations as List<dynamic>;
+}
+
+<div class="container">
+    <h2 class="mb-4">
+        <i class="fas fa-comments text-primary"></i> Messages
+    </h2>
+
+    @if (conversations != null && conversations.Any())
+    {
+        <div class="row">
+            <div class="col-12">
+                <div class="card border-0 shadow-sm">
+                    <div class="card-body p-0">
+                        @foreach (var conversation in conversations)
+                        {
+                            var otherUser = conversation.LastMessage.SenderId == ViewContext.HttpContext.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value 
+                                ? conversation.LastMessage.Receiver 
+                                : conversation.LastMessage.Sender;
+                            
+                            <div class="border-bottom">
+                                <a asp-action="Chat" asp-route-userId="@conversation.OtherUserId" class="text-decoration-none text-dark">
+                                    <div class="p-3 hover-bg-light">
+                                        <div class="d-flex align-items-center">
+                                            <div class="me-3">
+                                                @if (otherUser.Photos != null && otherUser.Photos.Any())
+                                                {
+                                                    <img src="@otherUser.Photos.FirstOrDefault()?.Url" class="rounded-circle" style="width: 50px; height: 50px; object-fit: cover;" alt="@otherUser.FirstName">
+                                                }
+                                                else
+                                                {
+                                                    <div class="bg-light rounded-circle d-flex align-items-center justify-content-center" style="width: 50px; height: 50px;">
+                                                        <i class="fas fa-user text-muted"></i>
+                                                    </div>
+                                                }
+                                            </div>
+                                            <div class="flex-grow-1">
+                                                <div class="d-flex justify-content-between align-items-start">
+                                                    <div>
+                                                        <h6 class="mb-1">@otherUser.FirstName @otherUser.LastName</h6>
+                                                        <p class="mb-0 text-muted small">
+                                                            @(conversation.LastMessage.Content.Length > 50 ? 
+                                                              conversation.LastMessage.Content.Substring(0, 50) + "..." : 
+                                                              conversation.LastMessage.Content)
+                                                        </p>
+                                                    </div>
+                                                    <div class="text-end">
+                                                        <small class="text-muted">@conversation.LastMessage.Timestamp.ToString("MMM dd")</small>
+                                                        @if (!conversation.LastMessage.IsRead && conversation.LastMessage.ReceiverId == ViewContext.HttpContext.User.FindFirst(System.Security.Claims.ClaimTypes.NameIdentifier)?.Value)
+                                                        {
+                                                            <br><span class="badge bg-primary">New</span>
+                                                        }
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </a>
+                            </div>
+                        }
+                    </div>
+                </div>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="text-center mt-5">
+            <i class="fas fa-comment-slash fa-4x text-muted mb-3"></i>
+            <h4>No conversations yet</h4>
+            <p class="text-muted mb-4">Start a conversation with your matches!</p>
+            <a asp-controller="Match" asp-action="Index" class="btn btn-primary">
+                <i class="fas fa-heart"></i> View Matches
+            </a>
+        </div>
+    }
+</div>
