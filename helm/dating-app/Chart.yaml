@@ -1,0 +1,16 @@
+apiVersion: v2
+name: dating-app
+description: A Helm chart for Dating App
+type: application
+version: 0.1.0
+appVersion: "1.0.0"
+keywords:
+  - dating
+  - social
+  - web
+home: https://github.com/your-org/dating-app
+sources:
+  - https://github.com/your-org/dating-app
+maintainers:
+  - name: Dating App Team
+    email: team@datingapp.com

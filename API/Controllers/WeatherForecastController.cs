@@ -1,32 +1,53 @@
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
+using API.Models;
+using API.Services;
 
 namespace API.Controllers;
 
-[ApiController]
-[Route("[controller]")]
-public class WeatherForecastController : ControllerBase
+[Authorize]
+public class HomeController : Controller
 {
-    private static readonly string[] Summaries = new[]
-    {
-        "Freezing", "Bracing", "Chilly", "Cool", "Mild", "Warm", "Balmy", "Hot", "Sweltering", "Scorching"
-    };
+    private readonly UserManager<ApplicationUser> _userManager;
+    private readonly IUserService _userService;
 
-    private readonly ILogger<WeatherForecastController> _logger;
-
-    public WeatherForecastController(ILogger<WeatherForecastController> logger)
+    public HomeController(UserManager<ApplicationUser> userManager, IUserService userService)
     {
-        _logger = logger;
+        _userManager = userManager;
+        _userService = userService;
     }
 
-    [HttpGet(Name = "GetWeatherForecast")]
-    public IEnumerable<WeatherForecast> Get()
+    [AllowAnonymous]
+    public IActionResult Index()
     {
-        return Enumerable.Range(1, 5).Select(index => new WeatherForecast
+        if (User.Identity?.IsAuthenticated == true)
         {
-            Date = DateTime.Now.AddDays(index),
-            TemperatureC = Random.Shared.Next(-20, 55),
-            Summary = Summaries[Random.Shared.Next(Summaries.Length)]
-        })
-        .ToArray();
+            return RedirectToAction("Discover");
+        }
+        return View();
+    }
+
+    public async Task<IActionResult> Discover()
+    {
+        var user = await _userManager.GetUserAsync(User);
+        if (user == null) return RedirectToAction("Index");
+
+        await _userService.UpdateLastActiveAsync(user.Id);
+        var potentialMatches = await _userService.GetPotentialMatchesAsync(user.Id);
+        
+        return View(potentialMatches);
+    }
+
+    [AllowAnonymous]
+    public IActionResult Privacy()
+    {
+        return View();
+    }
+
+    [AllowAnonymous]
+    public IActionResult Error()
+    {
+        return View();
     }
 }
